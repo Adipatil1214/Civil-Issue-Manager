@@ -1,0 +1,192 @@
+import Issue from "../models/Issue.js";
+import Issuemedia from "../models/Issuemedia.js";
+
+export const createIss = async (req, res) => {
+  try {
+    let {
+      title,
+      description,
+      type,
+      location,
+      address_text,
+      severity_reported,
+    } = req.body;
+    let issMedia = null;
+    const submitter_id = req.user._id;
+
+    if (typeof location == "string") {
+      location = JSON.parse(location);
+    }
+
+    const nearIss = await getNearBy(location);
+    if (nearIss.length > 0) {
+      return res.status(409).json({
+        msg: "Other issue is near, try collaburating",
+        iss: nearIss[0],
+      });
+    }
+
+    const newIssue = await Issue.create({
+      submitter_id,
+      title,
+      description,
+      type,
+      location,
+      address_text,
+      severity_reported,
+    });
+    if (req.file) {
+      issMedia = await Issuemedia.create({
+        issue_id: newIssue._id,
+        url: "/uploads/" + req.file.filename,
+      });
+    }
+
+    return res.json({
+      msg: issMedia ? "Issue created with image" : "Issue created",
+      submitter_id: submitter_id,
+      title: title,
+      description: description,
+      type: type,
+      location: location,
+      address_text: address_text,
+      severity_reported: severity_reported,
+    });
+  } catch (error) {
+    return res.send(`Error at create Issue ${error}`);
+  }
+};
+
+export const deleteIss = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const iss = await Issue.findById(id);
+
+    const isAdmin = req.user.role === "admin";
+    const isOwner =
+      iss.submitter_id.toString === req.user.id && iss.status === "submitted";
+
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ msg: "Not allowed to delete this issue" });
+    }
+
+    const deleteIss = await Issue.findByIdAndDelete(id);
+    return res.send("deleted sucessfully");
+  } catch (error) {
+    return res.send(`Error ${error}`);
+  }
+};
+
+export const listIss = async (req, res) => {
+  try {
+    const Alliss = await Issue.find().lean();
+    const Allmedia = await Issuemedia.find().lean();
+
+    const issuesWithImages = Alliss.map((iss) => {
+      const media = Allmedia.find(
+        (m) => m.issue_id.toString() == iss._id.toString(),
+      );
+
+      return { ...iss, image_url: media ? media.url : null };
+    });
+
+    return res.send(issuesWithImages);
+  } catch (error) {
+    return res.send("Error occured at ListallIss", error);
+  }
+};
+
+export const GetIss = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const Issget = await Issue.findById(id);
+    return res.send(Issget);
+  } catch (error) {
+    return res.send(`Error occured at getIss ${error}`);
+  }
+};
+
+export const updateIss = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const Iss = await Issue.findByIdAndUpdate(
+      id,
+      { $set: req.body },
+      { returnDocument: "after", runValidators: true },
+    );
+
+    if (!Iss) {
+      return res.status(404).json({ msg: "Issue not Found" });
+    }
+    return res.json({ msg: "Updated sucessfully", Issue: Iss });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ msg: "error at Update Issue", error: error.message });
+  }
+};
+
+const getNearBy = async (location) => {
+  const lng = location.coordinates[0];
+  const lat = location.coordinates[1];
+
+  const nearbyIssue = await Issue.find({
+    status: { $nin: ["resolved", "closed", "rejected"] },
+    location: {
+      $nearSphere: {
+        $geometry: {
+          type: "Point",
+          coordinates: [Number(lng), Number(lat)],
+        },
+        $maxDistance: 50,
+      },
+    },
+  });
+  return nearbyIssue;
+};
+
+export const getNearbyIssues = async (req, res) => {
+  try {
+    const { lng, lat } = req.query;
+    if (
+      !lat ||
+      !lng ||
+      Number.isNaN(Number(lat)) ||
+      Number.isNaN(Number(lng))
+    ) {
+      return res.status(400).json({ msg: "Valid lat and lng are required" });
+    }
+
+    const issues = await getNearBy({ coordinates: [lng, lat] });
+
+    return res.json({ status: "success", Iss: issues });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ msg: "Error finding nearby issues", error: error.message });
+  }
+};
+
+
+
+export const editMyIss =async (req,res)=>{
+  const user_id = req.user.id;
+  const issue_id= req.params.id;
+  const {title,description,type} = req.body;
+  const iss = await Issue.findById(issue_id)
+  if (!iss) {
+    return res.status(404).json({msg:"Issue not Found"})
+  }
+  if (!(iss.submitter_id.toString()==user_id) || !(iss.status ==="submitted")) {
+    return res.status(403).json({msg:"not allowed to update"})
+  }
+
+  const Iss = await Issue.findByIdAndUpdate(
+      issue_id,
+      {title:title,description:description,type:type},
+      { returnDocument: "after", runValidators: true },
+    );
+
+  
+  return res.json({msg:"Issue updated"})
+}
