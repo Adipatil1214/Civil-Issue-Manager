@@ -3,6 +3,8 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { Link } from "react-router-dom";
+
 export const MapView = () => {
   const defaultPosition = [19.076, 72.8777];
   const [issue, setIssue] = useState([]);
@@ -14,7 +16,7 @@ export const MapView = () => {
   const [type, setType] = useState("pothole");
   const [image, setImage] = useState(null);
   const [submiting, setSubmiting] = useState(false);
-
+  
   const {user} = useAuth();
 
 
@@ -220,6 +222,8 @@ export const MapView = () => {
                     <button onClick={()=> startEdit(iss)}>Edit</button>
                     <button onClick={()=> handleDelete(iss._id)}>Delete</button>
                   </div>)}
+
+                  <Link to={`/issues/${iss._id}`}>View Details</Link>
                 </Popup>
               </Marker>
             </div>

@@ -1,14 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
-
-import "./App.css";
 import Signup from "./pages/Signup.jsx";
 import Login from "./pages/Login.jsx";
 import { MapView } from "./pages/MapView.jsx";
 import MyIssues from "./pages/MyIssues.jsx";
 import AdminDashboard from "./pages/adminDashboard.jsx";
 import "leaflet/dist/leaflet.css";
-
+import IssueDetail from "./pages/IssueDetail.jsx";
 const ProtectedRoute = ({ children, adminOnly = false }) => {
   const { user } = useAuth();
 
@@ -108,7 +106,7 @@ function App() {
             path="/myIss"
             element={<ProtectedRoute><MyIssues /></ProtectedRoute>}
           ></Route>
-
+          <Route path="/issues/:id" element={<IssueDetail />} />
           <Route path="*" element={<Navigate to={"/"} replace />}></Route>
         </Routes>
       </BrowserRouter>

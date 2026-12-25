@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
-
+import { Link } from "react-router-dom";
 export const MyIssues = () => {
   const [issues, setIssues] = useState([]);
   const { user } = useAuth();
@@ -59,6 +59,7 @@ export const MyIssues = () => {
               <p>
                 <strong>Corroborations:</strong> {iss.corroboration_count}
               </p>
+              <Link to={`/issues/${iss._id}`}>View Details</Link>
             </div>
           ))}
         </div>
