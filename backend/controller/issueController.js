@@ -1,5 +1,6 @@
 import Issue from "../models/Issue.js";
 import Issuemedia from "../models/Issuemedia.js";
+import Issueupdate from "../models/Issueupdate.js";
 
 export const createIss = async (req, res) => {
   try {
@@ -35,6 +36,13 @@ export const createIss = async (req, res) => {
       address_text,
       severity_reported,
     });
+
+    await Issueupdate.create({
+      issue_id: newIssue._id,
+      actor_id: submitter_id,
+      to_status: newIssue.status,
+    });
+
     if (req.file) {
       issMedia = await Issuemedia.create({
         issue_id: newIssue._id,
@@ -99,16 +107,31 @@ export const listIss = async (req, res) => {
 export const GetIss = async (req, res) => {
   try {
     const { id } = req.params;
-    const Issget = await Issue.findById(id);
-    return res.send(Issget);
+    const Issget = await Issue.findById(id).populate("submitter_id", "name");
+    if (!Issget) {
+      return res.status(404).json({ msg: "Issue not Found" });
+    }
+
+    const updates = await Issueupdate.find({ issue_id: id })
+      .populate("actor_id", "name")
+      .sort({ createdAt: -1 });
+
+    return res.json({issue:Issget,updates});
   } catch (error) {
-    return res.send(`Error occured at getIss ${error}`);
+    return res.status(400).send(`Error occured at getIss ${error}`);
   }
 };
 
 export const updateIss = async (req, res) => {
   try {
     const { id } = req.params;
+    const updater_id  = req.user.id;
+    const { note } = req.body;
+    const oldIss = await Issue.findById(id);
+    if (!oldIss) {
+      return res.status(404).json({ msg: "Issue not Found" });
+    }
+
     const Iss = await Issue.findByIdAndUpdate(
       id,
       { $set: req.body },
@@ -118,6 +141,17 @@ export const updateIss = async (req, res) => {
     if (!Iss) {
       return res.status(404).json({ msg: "Issue not Found" });
     }
+
+    if (oldIss.status != Iss.status) {
+      await Issueupdate.create({
+        issue_id: id,
+        actor_id: updater_id,
+        from_status: oldIss.status,
+        to_status: Iss.status,
+        note: note,
+      });
+    }
+
     return res.json({ msg: "Updated sucessfully", Issue: Iss });
   } catch (error) {
     return res
@@ -167,26 +201,26 @@ export const getNearbyIssues = async (req, res) => {
   }
 };
 
-
-
-export const editMyIss =async (req,res)=>{
+export const editMyIss = async (req, res) => {
   const user_id = req.user.id;
-  const issue_id= req.params.id;
-  const {title,description,type} = req.body;
-  const iss = await Issue.findById(issue_id)
+  const issue_id = req.params.id;
+  const { title, description, type } = req.body;
+  const iss = await Issue.findById(issue_id);
   if (!iss) {
-    return res.status(404).json({msg:"Issue not Found"})
+    return res.status(404).json({ msg: "Issue not Found" });
   }
-  if (!(iss.submitter_id.toString()==user_id) || !(iss.status ==="submitted")) {
-    return res.status(403).json({msg:"not allowed to update"})
+  if (
+    !(iss.submitter_id.toString() == user_id) ||
+    !(iss.status === "submitted")
+  ) {
+    return res.status(403).json({ msg: "not allowed to update" });
   }
 
   const Iss = await Issue.findByIdAndUpdate(
-      issue_id,
-      {title:title,description:description,type:type},
-      { returnDocument: "after", runValidators: true },
-    );
+    issue_id,
+    { title: title, description: description, type: type },
+    { returnDocument: "after", runValidators: true },
+  );
 
-  
-  return res.json({msg:"Issue updated"})
-}
+  return res.json({ msg: "Issue updated" });
+};

@@ -1,8 +1,7 @@
 import Corroboration from "../models/Corroboration.js";
 import Issue from "../models/Issue.js";
 
-export const 
-CreateCorroboration = async (req, res) => {
+export const CreateCorroboration = async (req, res) => {
   try {
     const { issue_id } = req.body;
     const user_id = req.user._id;
@@ -66,3 +65,35 @@ export const deleteCorroboration = async (req, res) => {
     return res.status(500).json({ msg: `error ${err}` });
   }
 };
+
+
+export const toggleCorroboration = async (req, res) => {
+  try {
+    const { issue_id } = req.body;
+    const user_id = req.user._id;
+
+    const existing = await Corroboration.findOneAndDelete({ issue_id, user_id });
+
+    if (existing) {
+      const issue = await Issue.findByIdAndUpdate(
+        issue_id,
+        { $inc: { corroboration_count: -1 } },
+        { new: true }
+      );
+      return res.json({ corroborated: false, issue });
+    }
+
+    await Corroboration.create({ issue_id, user_id });
+    const issue = await Issue.findByIdAndUpdate(
+      issue_id,
+      { $inc: { corroboration_count: 1 } },
+      { new: true }
+    );
+    return res.json({ corroborated: true, issue });
+  } catch (error) {
+    return res.status(500).json({ msg: `Toggle failed: ${error.message}` });
+  }
+};
+
+
+
