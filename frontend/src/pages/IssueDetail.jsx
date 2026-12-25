@@ -113,7 +113,7 @@ export const IssueDetail = () => {
         }}
       >
         <h3>Status Timeline</h3>
-        <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+        <div style={{ display: "flex", gap: "8px", marginBottom: "12px",flexDirection:"column"}}>
           {updates.map((u) => (
             <div key={u._id}>
               <strong>
@@ -125,8 +125,9 @@ export const IssueDetail = () => {
               <div style={{ fontSize: "0.85rem", color: "#666" }}>
                 by {u.actor_id?.name || "Unknown"} , Time:
                 {new Date(u.createdAt).toLocaleString()}
+                {u.note && <p><strong>Note:</strong>{u.note}</p>}
               </div>
-              {u.note && <p>{u.note}</p>}
+              
             </div>
           ))}
         </div>
