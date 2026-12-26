@@ -174,7 +174,6 @@ export const MapView = () => {
           const pos = [
             iss.location.coordinates[1],
             iss.location.coordinates[0],
-         
           ];
 
           return (
@@ -193,7 +192,7 @@ export const MapView = () => {
                 <Popup>
                   {iss.image_url && (
                     <img
-                      src={`http://localhost:5005${iss.image_url}`}
+                      src={iss.image_url.startsWith("http") ? iss.image_url : `http://localhost:5005${iss.image_url}`}
                       alt={iss.title}
                       style={{
                         width: "100%",

@@ -36,7 +36,7 @@ export const MyIssues = () => {
             >
               {iss.image_url && (
                 <img
-                  src={`http://localhost:5005${iss.image_url}`}
+                  src={iss.image_url.startsWith("http") ? iss.image_url : `http://localhost:5005${iss.image_url}`}
                   alt={iss.title}
                   style={{
                     width: "100%",
