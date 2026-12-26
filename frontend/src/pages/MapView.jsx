@@ -31,6 +31,7 @@ export const MapView = () => {
   const [type, setType] = useState("pothole");
   const [image, setImage] = useState(null);
   const [submiting, setSubmiting] = useState(false);
+  const [severity, setSeverity] = useState("medium");
 
   const { user } = useAuth();
 
@@ -88,6 +89,7 @@ export const MapView = () => {
       const formdata = new FormData();
       formdata.append("title", title);
       formdata.append("description", description);
+      formdata.append("severity_reported", severity);
       formdata.append("type", type);
       formdata.append(
         "location",
@@ -211,8 +213,9 @@ export const MapView = () => {
 
                   <strong>{iss.title}</strong>
                   <p>{iss.description}</p>
+                  <p>Status:{iss.status}</p>
                   <p>
-                    Status:{iss.status} || corroboration:{" "}
+                    corroboration:
                     {iss.corroboration_count}
                   </p>
                   <button
@@ -313,6 +316,14 @@ export const MapView = () => {
             <option value="streetlight">Streetlight</option>
             <option value="water_leak">Water Leak</option>
             <option value="garbage">Garbage</option>
+          </select>
+          <select
+            value={severity}
+            onChange={(e) => setSeverity(e.target.value)}
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
           </select>
 
           <input
