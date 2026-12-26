@@ -1,29 +1,42 @@
-import { MapContainer, TileLayer, Circle, Popup, Marker } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Circle,
+  Popup,
+  Marker,
+  useMap,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { Link } from "react-router-dom";
 
+const RecenterMap = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (center) map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+};
+
 export const MapView = () => {
   const defaultPosition = [19.076, 72.8777];
   const [issue, setIssue] = useState([]);
-  
-  const [editingIssue,setEditingIssue] = useState(null)
+  const [mapCenter, setMapCenter] = useState(null);
+  const [editingIssue, setEditingIssue] = useState(null);
   const [selectedPos, setselectedPos] = useState(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState("pothole");
   const [image, setImage] = useState(null);
   const [submiting, setSubmiting] = useState(false);
-  
-  const {user} = useAuth();
 
+  const { user } = useAuth();
 
   const fetchissue = async () => {
     const res = await api.get("/iss");
     setIssue(res.data);
-    
   };
 
   useEffect(() => {
@@ -89,7 +102,7 @@ export const MapView = () => {
       }
 
       const res = await api.post("/iss/post", formdata);
-
+      setMapCenter([selectedPos.lat, selectedPos.lng]);
       setImage(null);
       setDescription("");
       setTitle("");
@@ -102,55 +115,42 @@ export const MapView = () => {
       setSubmiting(false);
     }
   };
-  const startEdit = async(iss)=>{
-      setEditingIssue(iss)
-      setTitle(iss.title)
-      setDescription(iss.description) 
-      setType(iss.type)
+  const startEdit = async (iss) => {
+    setEditingIssue(iss);
+    setTitle(iss.title);
+    setDescription(iss.description);
+    setType(iss.type);
+  };
 
-  }
-
-
-  const handleEditSubmit = async(e)=>{
+  const handleEditSubmit = async (e) => {
     try {
-      e.preventDefault()
-      
+      e.preventDefault();
 
-      const res = await api.put(`/iss/${editingIssue._id}/edit`,{title,description,type})
+      const res = await api.put(`/iss/${editingIssue._id}/edit`, {
+        title,
+        description,
+        type,
+      });
       setDescription("");
       setTitle("");
-      setType("pothole")
+      setType("pothole");
       fetchissue();
-
-
     } catch (err) {
       alert(err.response?.data?.msg || "failed to edit issue");
-    }finally{
-      setEditingIssue(null)
+    } finally {
+      setEditingIssue(null);
     }
+  };
 
-
-  }
-
-  const handleDelete=async(issueId)=>{
-    if (!window.confirm("Delete this Issue?"))return ;
+  const handleDelete = async (issueId) => {
+    if (!window.confirm("Delete this Issue?")) return;
     try {
-      await api.delete(`/iss/${issueId}`)
+      await api.delete(`/iss/${issueId}`);
       fetchissue();
-
     } catch (err) {
-      alert(err.response?.data?.msg || "Failed to delete")
+      alert(err.response?.data?.msg || "Failed to delete");
     }
-
-  }
-  // const deleteCorroborate = async (corro_id)=>{
-  //   try {
-  //     const corroborate = await api.delete("/corr/delete",{corro_id:corro_id})
-  //     fetchissue();
-  //   } catch (err) {
-  //     alert(err.response?.data?.msg);
-  //   }
-  // }
+  };
 
   return (
     <div
@@ -166,6 +166,7 @@ export const MapView = () => {
         zoom={13}
         style={{ width: "100%", height: "100%" }}
       >
+        <RecenterMap center={mapCenter} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -192,7 +193,11 @@ export const MapView = () => {
                 <Popup>
                   {iss.image_url && (
                     <img
-                      src={iss.image_url.startsWith("http") ? iss.image_url : `http://localhost:5005${iss.image_url}`}
+                      src={
+                        iss.image_url.startsWith("http")
+                          ? iss.image_url
+                          : `http://localhost:5005${iss.image_url}`
+                      }
                       alt={iss.title}
                       style={{
                         width: "100%",
@@ -217,10 +222,16 @@ export const MapView = () => {
                   >
                     Corroborate on existing issue(+1)
                   </button>
-                  {user && iss.submitter_id === user.id && iss.status=== "submitted" && (<div>
-                    <button onClick={()=> startEdit(iss)}>Edit</button>
-                    <button onClick={()=> handleDelete(iss._id)}>Delete</button>
-                  </div>)}
+                  {user &&
+                    iss.submitter_id === user.id &&
+                    iss.status === "submitted" && (
+                      <div>
+                        <button onClick={() => startEdit(iss)}>Edit</button>
+                        <button onClick={() => handleDelete(iss._id)}>
+                          Delete
+                        </button>
+                      </div>
+                    )}
 
                   <Link to={`/issues/${iss._id}`}>View Details</Link>
                 </Popup>
@@ -229,7 +240,6 @@ export const MapView = () => {
           );
         })}
       </MapContainer>
-      
 
       {!selectedPos && (
         <button
@@ -244,7 +254,7 @@ export const MapView = () => {
           }}
           onClick={handleCheckMylocation}
         >
-          report issue at my location{" "}
+          report issue at my location
         </button>
       )}
 
@@ -311,7 +321,11 @@ export const MapView = () => {
             onChange={(e) => setImage(e.target.files[0])}
           />
 
-          <button type="submit" disabled={submiting} style={{padding: "8px",cursor:"pointer"}}>
+          <button
+            type="submit"
+            disabled={submiting}
+            style={{ padding: "8px", cursor: "pointer" }}
+          >
             {submiting ? "Submiting..." : "Submit Issue"}
           </button>
 
@@ -320,42 +334,46 @@ export const MapView = () => {
           </button>
         </form>
       )}
-      
-      {editingIssue &&(<form onSubmit={handleEditSubmit} style={{
-      position: "absolute",
-      top: 20,
-      right: 20,
-      zIndex: 1000,
-      background: "white",
-      padding: "16px",
-      borderRadius: "8px",
-    }}>
-    <h3>Edit Issue</h3>
-    <input type="text" value={title} onChange={(e)=>{setTitle(e.target.value)}} placeholder="Title"></input>
-        
-    <textarea
-      value={description}
-      onChange={(e) => setDescription(e.target.value)}
-    />
-    <select value={type} onChange={(e) => setType(e.target.value)}>
-      <option value="pothole">Pothole</option>
-      <option value="streetlight">Streetlight</option>
-      <option value="water_leak">Water Leak</option>
-      <option value="garbage">Garbage</option>
-    </select>
-    <button type="submit">Save Changes</button>
-    <button type="button" onClick={() => setEditingIssue(null)}>
-      Cancel
-    </button>  
-      
-      </form>)}
-      
-      
 
+      {editingIssue && (
+        <form
+          onSubmit={handleEditSubmit}
+          style={{
+            position: "absolute",
+            top: 20,
+            right: 20,
+            zIndex: 1000,
+            background: "white",
+            padding: "16px",
+            borderRadius: "8px",
+          }}
+        >
+          <h3>Edit Issue</h3>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+            }}
+            placeholder="Title"
+          ></input>
 
-
-
-
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="pothole">Pothole</option>
+            <option value="streetlight">Streetlight</option>
+            <option value="water_leak">Water Leak</option>
+            <option value="garbage">Garbage</option>
+          </select>
+          <button type="submit">Save Changes</button>
+          <button type="button" onClick={() => setEditingIssue(null)}>
+            Cancel
+          </button>
+        </form>
+      )}
     </div>
   );
 };

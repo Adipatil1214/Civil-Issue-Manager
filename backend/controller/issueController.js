@@ -30,6 +30,7 @@ export const createIss = async (req, res) => {
       });
     }
 
+    let imageUrl = null;
     if (req.file) {
       cloudinary.config({
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -47,11 +48,7 @@ export const createIss = async (req, res) => {
         stream.end(req.file.buffer);
       });
 
-      console.log("cloudinary url:", result.secure_url);
-      issMedia = await Issuemedia.create({
-        issue_id: newIssue._id,
-        url: result.secure_url,
-      });
+      imageUrl = result.secure_url;
     }
     const newIssue = await Issue.create({
       submitter_id,
@@ -62,6 +59,13 @@ export const createIss = async (req, res) => {
       address_text,
       severity_reported,
     });
+
+    if (imageUrl) {
+      issMedia = await Issuemedia.create({
+        issue_id: newIssue._id,
+        url: imageUrl,
+      });
+    }
 
     await Issueupdate.create({
       issue_id: newIssue._id,
@@ -80,6 +84,7 @@ export const createIss = async (req, res) => {
       severity_reported: severity_reported,
     });
   } catch (error) {
+    console.log(error);
     return res.status(500).json({ msg: "Error creating issue" });
   }
 };
@@ -95,6 +100,22 @@ export const deleteIss = async (req, res) => {
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ msg: "Not allowed to delete this issue" });
+    }
+    const mediaList = await Issuemedia.find({ issue_id: id });
+    if (mediaList.length > 0) {
+      cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+      });
+      for (const m of mediaList) {
+        if (m.url.includes("cloudinary.com")) {
+          const parts = m.url.split("/");
+          const filename = parts.pop().split(".")[0]; // e.g. "abc123"
+          const folder = parts.pop(); // "civil-issues"
+          await cloudinary.uploader.destroy(`${folder}/${filename}`);
+        }
+      }
     }
     await Issue.findByIdAndDelete(id);
     await Promise.all([
