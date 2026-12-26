@@ -1,7 +1,10 @@
 import Issue from "../models/Issue.js";
 import Issuemedia from "../models/Issuemedia.js";
 import Issueupdate from "../models/Issueupdate.js";
+import Corroboration from "../models/Corroboration.js";
 import Notification from "../models/Notification.js";
+import { v2 as cloudinary } from "cloudinary";
+
 export const createIss = async (req, res) => {
   try {
     let {
@@ -27,6 +30,29 @@ export const createIss = async (req, res) => {
       });
     }
 
+    if (req.file) {
+      cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+      });
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "civil-issues" },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          },
+        );
+        stream.end(req.file.buffer);
+      });
+
+      console.log("cloudinary url:", result.secure_url);
+      issMedia = await Issuemedia.create({
+        issue_id: newIssue._id,
+        url: result.secure_url,
+      });
+    }
     const newIssue = await Issue.create({
       submitter_id,
       title,
@@ -43,13 +69,6 @@ export const createIss = async (req, res) => {
       to_status: newIssue.status,
     });
 
-    if (req.file) {
-      issMedia = await Issuemedia.create({
-        issue_id: newIssue._id,
-        url: "/uploads/" + req.file.filename,
-      });
-    }
-
     return res.json({
       msg: issMedia ? "Issue created with image" : "Issue created",
       submitter_id: submitter_id,
@@ -61,7 +80,7 @@ export const createIss = async (req, res) => {
       severity_reported: severity_reported,
     });
   } catch (error) {
-    return res.send(`Error at create Issue ${error}`);
+    return res.status(500).json({ msg: "Error creating issue" });
   }
 };
 
@@ -72,13 +91,18 @@ export const deleteIss = async (req, res) => {
 
     const isAdmin = req.user.role === "admin";
     const isOwner =
-      iss.submitter_id.toString === req.user.id && iss.status === "submitted";
+      iss.submitter_id.toString() === req.user.id && iss.status === "submitted";
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ msg: "Not allowed to delete this issue" });
     }
-
-    const deleteIss = await Issue.findByIdAndDelete(id);
+    await Issue.findByIdAndDelete(id);
+    await Promise.all([
+      Issuemedia.deleteMany({ issue_id: id }),
+      Issueupdate.deleteMany({ issue_id: id }),
+      Corroboration.deleteMany({ issue_id: id }),
+      Notification.deleteMany({ issue_id: id }),
+    ]);
     return res.send("deleted sucessfully");
   } catch (error) {
     return res.send(`Error ${error}`);
@@ -138,13 +162,6 @@ export const updateIss = async (req, res) => {
       { returnDocument: "after", runValidators: true },
     );
 
-    await Notification.create({
-      user_id: Iss.submitter_id,
-      issue_id: Iss._id,
-      channel: "in_app",
-      payload: `Your issue "${Iss.title}" status changed from ${oldIss.status} to ${Iss.status}`,
-    });
-
     if (!Iss) {
       return res.status(404).json({ msg: "Issue not Found" });
     }
@@ -156,6 +173,13 @@ export const updateIss = async (req, res) => {
         from_status: oldIss.status,
         to_status: Iss.status,
         note: note,
+      });
+
+      await Notification.create({
+        user_id: Iss.submitter_id,
+        issue_id: Iss._id,
+        channel: "in_app",
+        payload: `Your issue "${Iss.title}" status changed from ${oldIss.status} to ${Iss.status}`,
       });
     }
 
