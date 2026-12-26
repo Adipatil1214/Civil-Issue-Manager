@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js"
 import issRoutes from './routes/issRoutes.js'
 import corrobationRoutes from './routes/corroborationRoutes.js'
 import deptRoutes from './routes/deptRoutes.js'
+import NotificationRoutes from './routes/notificationRoutes.js'
 import cors from 'cors'
 const app = express()
 
@@ -20,6 +21,7 @@ app.use("/api/iss",issRoutes);
 app.use("/api/corr",corrobationRoutes);
 app.use("/uploads",express.static("uploads"));
 app.use("/api/dept",deptRoutes);
+app.use("/api/notifications",NotificationRoutes)
 
 
 

@@ -1,7 +1,7 @@
 import Issue from "../models/Issue.js";
 import Issuemedia from "../models/Issuemedia.js";
 import Issueupdate from "../models/Issueupdate.js";
-
+import Notification from "../models/Notification.js";
 export const createIss = async (req, res) => {
   try {
     let {
@@ -116,7 +116,7 @@ export const GetIss = async (req, res) => {
       .populate("actor_id", "name")
       .sort({ createdAt: -1 });
 
-    return res.json({issue:Issget,updates});
+    return res.json({ issue: Issget, updates });
   } catch (error) {
     return res.status(400).send(`Error occured at getIss ${error}`);
   }
@@ -125,7 +125,7 @@ export const GetIss = async (req, res) => {
 export const updateIss = async (req, res) => {
   try {
     const { id } = req.params;
-    const updater_id  = req.user.id;
+    const updater_id = req.user.id;
     const { note } = req.body;
     const oldIss = await Issue.findById(id);
     if (!oldIss) {
@@ -137,6 +137,13 @@ export const updateIss = async (req, res) => {
       { $set: req.body },
       { returnDocument: "after", runValidators: true },
     );
+
+    await Notification.create({
+      user_id: Iss.submitter_id,
+      issue_id: Iss._id,
+      channel: "in_app",
+      payload: `Your issue "${Iss.title}" status changed from ${oldIss.status} to ${Iss.status}`,
+    });
 
     if (!Iss) {
       return res.status(404).json({ msg: "Issue not Found" });
