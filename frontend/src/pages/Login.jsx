@@ -60,6 +60,23 @@ export const Login = () => {
         </form>
 
         <Link to={"/signup"}>Don't have a account: Signup</Link>
+
+        <div
+          style={{
+            marginTop: "16px",
+            padding: "10px",
+            background: "#f8fafc",
+            borderRadius: "6px",
+            fontSize: "0.85rem",
+            color: "#475569",
+          }}
+        >
+          <strong>Demo Accounts:</strong>
+          <br />
+          Admin: <code>admin@demo.com</code> / <code>admin123</code>
+          <br />
+          Citizen: <code>user@demo.com</code> / <code>user123</code>
+        </div>
       </div>
     </div>
   );

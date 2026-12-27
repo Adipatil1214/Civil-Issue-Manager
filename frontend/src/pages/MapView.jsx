@@ -262,16 +262,21 @@ export const MapView = () => {
         <button
           style={{
             position: "absolute",
-            top: 20,
+            bottom: 24,
             right: 20,
-            background: "white",
-            zIndex: 1000,
-            color: "black",
-            padding: "16px",
+            background: "#2563eb",
+            zIndex: 900,
+            color: "white",
+            padding: "12px 20px",
+            border: "none",
+            borderRadius: "999px",
+            fontWeight: "600",
+            boxShadow: "0 4px 14px rgba(37, 99, 235, 0.4)",
+            cursor: "pointer",
           }}
           onClick={handleCheckMylocation}
         >
-          report issue at my location
+          + Report Issue at My Location
         </button>
       )}
 
