@@ -9,6 +9,7 @@ export const IssueDetail = () => {
   const [error, setError] = useState();
   const [loading, setLoading] = useState(true);
   const [corroborated, setCorroborated] = useState(false);
+  const [imageUrl, setImageUrl] = useState(null);
 
   useEffect(() => {
     const fetchIssue = async () => {
@@ -16,6 +17,7 @@ export const IssueDetail = () => {
         const res = await api.get(`/iss/${id}`);
         setIssue(res.data.issue);
         setUpdates(res.data.updates);
+        setImageUrl(res.data.image_url);
         const myCorros = await api.get("/corr"); // your getYourCorroborations route
         const hasCorro = myCorros.data.list?.some((c) => c.issue_id === id);
         setCorroborated(Boolean(hasCorro));
@@ -42,13 +44,18 @@ export const IssueDetail = () => {
   return (
     <div
       style={{
-        maxWidth: "700px",
+        maxWidth: "960px",
         margin: "24px auto",
         padding: "20px",
         border: "1px solid #e5e7eb",
         borderRadius: "10px",
+        display: "flex",
+        gap: "24px",
+        alignItems: "flex-start",
+        flexWrap: "wrap",
       }}
     >
+      <div style={{ flex: 1, minWidth: "300px" }}>
       <Link to="/">Back to Map</Link>
       <h2>{issue.title}</h2>
       <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
@@ -132,6 +139,23 @@ export const IssueDetail = () => {
           ))}
         </div>
       </div>
+      </div>
+      {imageUrl && (
+        <img
+          src={
+            imageUrl.startsWith("http")
+              ? imageUrl
+              : `http://localhost:5005${imageUrl}`
+          }
+          alt={issue.title}
+          style={{
+            width: "340px",
+            maxWidth: "100%",
+            borderRadius: "8px",
+            objectFit: "cover",
+          }}
+        />
+      )}
     </div>
   );
 };

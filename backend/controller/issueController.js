@@ -161,7 +161,13 @@ export const GetIss = async (req, res) => {
       .populate("actor_id", "name")
       .sort({ createdAt: -1 });
 
-    return res.json({ issue: Issget, updates });
+    const media = await Issuemedia.findOne({ issue_id: id });
+
+    return res.json({
+      issue: Issget,
+      updates,
+      image_url: media ? media.url : null,
+    });
   } catch (error) {
     return res.status(400).send(`Error occured at getIss ${error}`);
   }
