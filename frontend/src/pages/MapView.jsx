@@ -171,8 +171,8 @@ export const MapView = () => {
   return (
     <div
       style={{
-        width: "100vw",
-        height: "100vh",
+        width: "100%",
+        height: "calc(100vh - 60px)",
         position: "relative",
         overflow: "hidden",
       }}
